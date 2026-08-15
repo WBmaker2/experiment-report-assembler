@@ -6,6 +6,7 @@ import type {
 
 export type RoleReview = "confirmed" | "reconsider-observation" | "reconsider-interpretation";
 export type LinkReview = "supported" | "partly-supported" | "unrelated-facts";
+export type AnchorReview = "confirmed" | "partly-confirmed" | "incorrect";
 
 export function reviewStatementRole(
   expected: StatementRole,
@@ -18,10 +19,28 @@ export function reviewStatementRole(
 }
 
 export function reviewEvidenceAnchor(
-  allowedAnchorIds: readonly string[],
+  requiredAnchorIds: readonly string[],
   selectedAnchorId: string,
 ): boolean {
-  return allowedAnchorIds.includes(selectedAnchorId);
+  return reviewEvidenceAnchors(requiredAnchorIds, [selectedAnchorId]) === "confirmed";
+}
+
+export function reviewEvidenceAnchors(
+  requiredAnchorIds: readonly string[],
+  selectedAnchorIds: readonly string[],
+): AnchorReview {
+  const required = new Set(requiredAnchorIds);
+  const selected = new Set(selectedAnchorIds);
+  const matchingCount = [...selected].filter((id) => required.has(id)).length;
+
+  if (
+    matchingCount === required.size &&
+    selected.size === required.size
+  ) {
+    return "confirmed";
+  }
+  if (matchingCount > 0) return "partly-confirmed";
+  return "incorrect";
 }
 
 export function reviewEvidenceLink(
@@ -76,10 +95,10 @@ export function validateExperimentBank(bank: readonly ExperimentCase[]): string[
     for (const item of experiment.statements) {
       if (allIds.has(item.id)) errors.push(`중복 ID:${item.id}`);
       allIds.add(item.id);
-      if (item.role === "observation" && item.allowedAnchorIds.length === 0) {
+      if (item.role === "observation" && item.requiredAnchorIds.length === 0) {
         errors.push(`${item.id}:근거 위치 없음`);
       }
-      if (item.role === "interpretation" && item.allowedAnchorIds.length > 0) {
+      if (item.role === "interpretation" && item.requiredAnchorIds.length > 0) {
         errors.push(`${item.id}:해석에 직접 위치가 있음`);
       }
     }

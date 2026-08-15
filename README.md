@@ -89,8 +89,18 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 
 - `npm run dev`: start local development
 - `npm run build`: verify the vinext build output
+- `npm run build:pages`: build the static GitHub Pages site
 - `npm test`: build the starter and verify its rendered loading skeleton
 - `npm run db:generate`: generate Drizzle migrations after schema changes
+
+## GitHub Pages
+
+이 프로젝트는 브라우저에서 모든 기록을 조립하는 정적 클라이언트 앱으로
+GitHub Pages에서도 사용할 수 있습니다.
+
+- 공개 주소: https://wbmaker2.github.io/experiment-report-assembler/
+- 배포 방식: `.github/workflows/deploy-pages.yml`
+- 정적 진입점: `pages/index.html`
 
 ## Learn More
 

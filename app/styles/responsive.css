@@ -52,11 +52,14 @@
 }
 
 @media (max-width: 360px) {
+  .app-header { gap: 8px; }
   .brand-lockup span:not(.brand-mark) { max-width: 130px; line-height: 1.1; }
-  .history-button { max-width: 82px; line-height: 1.2; }
+  .history-button { padding-inline: 10px; }
+  .history-wide { display: none; }
+  .history-narrow { display: inline; }
   .stepper { width: calc(100% - 12px); }
   .stepper span { font-size: 10px; }
-  .hero-copy h1 { font-size: 35px; }
+  .hero-copy h1 { font-size: 34px; word-break: keep-all; }
   .primary-button, .secondary-button { width: 100%; }
   .scene-card, .scene-card:nth-child(3) { display: grid; }
   .scene-pager { display: none; }

@@ -28,10 +28,10 @@ function SceneDiagram({ scene }: { scene: ExperimentScene }) {
 
   return (
     <div className="scene-visual bottle-scene" aria-hidden="true">
-      <div className={`balloon level-${scene.level}`} />
+      <div className={`balloon level-${scene.level}`}><span>풍선</span></div>
       <div className="bottle-neck" />
-      <div className="bottle-body">공기</div>
-      <div className="water-line">{scene.caption}</div>
+      <div className="bottle-body"><span>병</span><small>공기</small></div>
+      <div className="water-line">물</div>
     </div>
   );
 }
@@ -50,7 +50,6 @@ export function RecordWindow({
       <div className="section-kicker">실험 기록 창</div>
       <div className="record-heading-row">
         <h2 id="record-heading">{experiment.question}</h2>
-        <span className="curriculum-tag">{experiment.curriculumCode} 부분 연결</span>
       </div>
       {!compact && (
         <ol className="procedure-list" aria-label="실험 절차">

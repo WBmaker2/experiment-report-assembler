@@ -1,13 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { BackButton } from "./components/BackButton";
 import { RecordWindow } from "./components/RecordWindow";
+import { SessionSummary } from "./components/SessionSummary";
 import { UpdateHistoryDialog } from "./components/UpdateHistoryDialog";
 import { experiments } from "./content/experiments";
 import type { ExperimentReport, StatementRole } from "./content/types";
 import {
   buildReport,
-  reviewEvidenceAnchor,
+  reviewEvidenceAnchors,
   reviewEvidenceLink,
   reviewStatementRole,
 } from "./domain";
@@ -45,7 +47,7 @@ export default function ExperimentReportApp() {
   const [tutorialStep, setTutorialStep] = useState(0);
   const [statementIndex, setStatementIndex] = useState(0);
   const [selectedRole, setSelectedRole] = useState<StatementRole | null>(null);
-  const [selectedAnchor, setSelectedAnchor] = useState<string | null>(null);
+  const [selectedAnchors, setSelectedAnchors] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [canAdvanceStatement, setCanAdvanceStatement] = useState(false);
   const [selectedFacts, setSelectedFacts] = useState<string[]>([]);
@@ -81,7 +83,7 @@ export default function ExperimentReportApp() {
     setCaseIndex(nextIndex);
     setStatementIndex(0);
     setSelectedRole(null);
-    setSelectedAnchor(null);
+    setSelectedAnchors([]);
     setFeedback("");
     setCanAdvanceStatement(false);
     setSelectedFacts([]);
@@ -103,39 +105,57 @@ export default function ExperimentReportApp() {
 
   function chooseRole(role: StatementRole) {
     setSelectedRole(role);
-    setSelectedAnchor(null);
+    setSelectedAnchors([]);
     setCanAdvanceStatement(false);
     const result = reviewStatementRole(statement.role, role);
     if (result === "reconsider-observation") {
-      setFeedback("이 내용이 기록 화면에 그대로 적혀 있는지 살펴보세요.");
+      setFeedback("이 문장은 기록에 없는 까닭이나 뜻을 덧붙여요. 무엇을 보고 그렇게 생각했는지 살펴보세요.");
       return;
     }
     if (result === "reconsider-interpretation") {
-      setFeedback("뜻을 덧붙인 문장인지, 기록을 그대로 말한 문장인지 살펴보세요.");
+      setFeedback("이 문장은 기록에 보이는 숫자나 상태를 그대로 말해요. 손가락으로 가리킬 수 있는지 살펴보세요.");
       return;
     }
     if (statement.role === "observation") {
-      setFeedback("맞아요. 이제 문장 속 숫자나 조건을 기록에서 가리켜 보세요.");
+      setFeedback("맞아요. 이제 문장이 말하는 숫자나 상태를 기록에서 찾아보세요.");
     } else {
       setFeedback("관찰 사실이 무엇을 뜻하는지 설명한 문장이에요.");
       setCanAdvanceStatement(true);
     }
   }
 
-  function chooseAnchor(anchorId: string) {
-    setSelectedAnchor(anchorId);
-    if (reviewEvidenceAnchor(statement.allowedAnchorIds, anchorId)) {
-      setFeedback("기록에서 직접 확인한 사실이에요. 근거 위치도 잘 찾았어요.");
+  function toggleAnchor(anchorId: string) {
+    setSelectedAnchors((current) => {
+      if (statement.requiredAnchorIds.length === 1) return [anchorId];
+      return current.includes(anchorId)
+        ? current.filter((item) => item !== anchorId)
+        : [...current, anchorId];
+    });
+    setFeedback("");
+    setCanAdvanceStatement(false);
+  }
+
+  function checkAnchors() {
+    const result = reviewEvidenceAnchors(
+      statement.requiredAnchorIds,
+      selectedAnchors,
+    );
+    if (result === "confirmed") {
+      setFeedback(
+        statement.requiredAnchorIds.length > 1
+          ? "맞아요. 비교에 필요한 기록을 빠짐없이 찾았어요."
+          : "기록에서 직접 확인한 위치를 잘 찾았어요.",
+      );
       setCanAdvanceStatement(true);
-    } else {
-      setFeedback("문장 속 숫자나 조건이 기록의 어디에 있는지 다시 찾아보세요.");
-      setCanAdvanceStatement(false);
+      return;
     }
+    setFeedback(statement.evidenceHint ?? "문장이 말하는 기록을 다시 찾아보세요.");
+    setCanAdvanceStatement(false);
   }
 
   function nextStatement() {
     setSelectedRole(null);
-    setSelectedAnchor(null);
+    setSelectedAnchors([]);
     setFeedback("");
     setCanAdvanceStatement(false);
     if (statementIndex === experiment.statements.length - 1) {
@@ -164,7 +184,15 @@ export default function ExperimentReportApp() {
       setLinkFeedback(`두 사실이 이 해석을 함께 뒷받침해요. ${experiment.reviewedLink.explanation}`);
       setLinkConfirmed(true);
     } else if (result === "partly-supported") {
-      setLinkFeedback("이 사실은 도움이 돼요. 다른 조건의 사실도 함께 살펴보세요.");
+      const missingId = experiment.reviewedLink.observationIds.find(
+        (id) => !selectedFacts.includes(id),
+      );
+      const missing = observations.find((item) => item.id === missingId);
+      setLinkFeedback(
+        missing
+          ? `좋아요. 이제 “${missing.text}” 기록도 골라 보세요.`
+          : "좋아요. 해석을 받치는 다른 기록도 하나 더 골라 보세요.",
+      );
     } else {
       setLinkFeedback("이 사실들은 다른 내용을 보여 줘요. 해석 속 낱말과 기록을 다시 이어 보세요.");
     }
@@ -172,7 +200,7 @@ export default function ExperimentReportApp() {
 
   function revealReviewedLink() {
     setSelectedFacts([...experiment.reviewedLink.observationIds]);
-    setLinkFeedback(`검수된 연결을 보여 줄게요. ${experiment.reviewedLink.explanation}`);
+    setLinkFeedback(`도움 연결을 보여 줄게요. ${experiment.reviewedLink.explanation}`);
     setLinkConfirmed(true);
   }
 
@@ -199,6 +227,51 @@ export default function ExperimentReportApp() {
     setPhase("record");
   }
 
+  function goBack() {
+    if (phase === "tutorial") {
+      setFeedback("");
+      if (tutorialStep > 0) setTutorialStep((value) => value - 1);
+      else setPhase("start");
+      return;
+    }
+    if (phase === "record") {
+      if (caseIndex === 0) {
+        setTutorialStep(1);
+        setPhase("tutorial");
+      } else {
+        resetCase(caseIndex - 1);
+        setPhase("summary");
+      }
+      return;
+    }
+    if (phase === "statement") {
+      setSelectedRole(null);
+      setSelectedAnchors([]);
+      setFeedback("");
+      setCanAdvanceStatement(false);
+      if (statementIndex > 0) setStatementIndex((value) => value - 1);
+      else setPhase("record");
+      return;
+    }
+    if (phase === "link") {
+      setStatementIndex(experiment.statements.length - 1);
+      setSelectedRole(null);
+      setSelectedAnchors([]);
+      setFeedback("");
+      setCanAdvanceStatement(false);
+      setPhase("statement");
+      return;
+    }
+    if (phase === "unsupported") setPhase("link");
+    if (phase === "report") setPhase("unsupported");
+    if (phase === "precision") setPhase("report");
+    if (phase === "summary") setPhase("precision");
+    if (phase === "session") {
+      resetCase(experiments.length - 1);
+      setPhase("summary");
+    }
+  }
+
   return (
     <main className="app-shell">
       <header className="app-header">
@@ -211,7 +284,8 @@ export default function ExperimentReportApp() {
           </div>
         </div>
         <button ref={historyButtonRef} className="history-button" onClick={() => setShowHistory(true)}>
-          업데이트 내역
+          <span className="history-wide">업데이트 내역</span>
+          <span className="history-narrow">새 소식</span>
         </button>
       </header>
 
@@ -230,8 +304,8 @@ export default function ExperimentReportApp() {
           <section className="hero-panel">
             <div className="hero-copy">
               <span className="eyebrow">초등 4학년 · 국어 × 과학</span>
-              <h1>본 것과 생각한 뜻을<br /><em>나누고, 다시 이어 봐요.</em></h1>
-              <p>짧은 실험 기록에서 관찰 사실을 찾고, 그 사실이 뜻하는 바를 이어 간단한 리포트를 완성해요.</p>
+              <h1><span>본 것과 생각한 뜻을</span><em>나누고, 다시 이어 봐요.</em></h1>
+              <p>실험 기록에서 눈으로 확인한 사실을 찾아요. 그 사실이 뜻하는 것도 이어 봐요.</p>
               <button className="primary-button" onClick={() => setPhase("tutorial")}>두 질문부터 배워 보기 <span>→</span></button>
               <p className="privacy-line">이름·학번·사진을 받지 않고, 새로고침하면 처음으로 돌아가요.</p>
             </div>
@@ -253,6 +327,7 @@ export default function ExperimentReportApp() {
 
         {phase === "tutorial" && tutorialStep === 0 && (
           <section className="focus-panel tutorial-panel">
+            <BackButton onClick={goBack} label="첫 화면" />
             <div className="section-kicker">30초 안내 활동</div>
             <h1>기록에서 바로 가리킬 수 있는 문장은?</h1>
             <div className="tutorial-scale" aria-label="공이 놓인 저울에 41.2그램이 표시됨">
@@ -268,6 +343,7 @@ export default function ExperimentReportApp() {
 
         {phase === "tutorial" && tutorialStep === 1 && (
           <section className="focus-panel tutorial-panel">
+            <BackButton onClick={goBack} label="앞 질문" />
             <div className="section-kicker">두 질문을 기억해요</div>
             <h1>같은 기록, 다른 역할</h1>
             <div className="concept-grid">
@@ -281,6 +357,7 @@ export default function ExperimentReportApp() {
 
         {phase === "record" && (
           <section className="case-layout">
+            <BackButton onClick={goBack} />
             <div className="case-heading"><span>실험 {experiment.number} / 3</span><h1>{experiment.title}</h1><p>절차와 조건을 천천히 비교해 보세요.</p></div>
             <RecordWindow experiment={experiment} />
             <div className="bottom-action"><p>질문: <strong>무엇을 같게 했고, 무엇이 달라졌나요?</strong></p><button className="primary-button" onClick={() => setPhase("statement")}>기록 다 봤어요 <span>→</span></button></div>
@@ -289,6 +366,7 @@ export default function ExperimentReportApp() {
 
         {phase === "statement" && (
           <section className="case-layout statement-layout">
+            <BackButton onClick={goBack} label={statementIndex > 0 ? "앞 문장" : "실험 기록"} />
             <div className="case-heading compact"><span>문장 {statementIndex + 1} / {experiment.statements.length}</span><h1>이 문장은 어떤 역할일까요?</h1></div>
             <RecordWindow experiment={experiment} compact />
             <article className="statement-card">
@@ -299,7 +377,32 @@ export default function ExperimentReportApp() {
                 <button className={selectedRole === "interpretation" ? "selected interpretation-choice" : ""} onClick={() => chooseRole("interpretation")}><b>◌</b><span>해석<small>사실이 뜻하는 바를 설명해요</small></span></button>
               </div>
               {selectedRole === "observation" && statement.role === "observation" && (
-                <fieldset className="anchor-picker"><legend>기록의 어디에서 확인했나요?</legend>{experiment.evidenceAnchors.map((anchor) => (<label key={anchor.id}><input type="radio" name="anchor" checked={selectedAnchor === anchor.id} onChange={() => chooseAnchor(anchor.id)} /><span>{anchor.label}</span></label>))}</fieldset>
+                <fieldset className="anchor-picker">
+                  <legend>
+                    {statement.requiredAnchorIds.length > 1
+                      ? `비교할 기록 ${statement.requiredAnchorIds.length}개를 모두 골라 보세요.`
+                      : "기록의 어디에서 확인했나요?"}
+                  </legend>
+                  {experiment.evidenceAnchors.map((anchor) => (
+                    <label key={anchor.id}>
+                      <input
+                        type={statement.requiredAnchorIds.length > 1 ? "checkbox" : "radio"}
+                        name="anchor"
+                        checked={selectedAnchors.includes(anchor.id)}
+                        onChange={() => toggleAnchor(anchor.id)}
+                      />
+                      <span>{anchor.label}</span>
+                    </label>
+                  ))}
+                  <button
+                    className="anchor-check-button"
+                    type="button"
+                    disabled={selectedAnchors.length === 0}
+                    onClick={checkAnchors}
+                  >
+                    고른 근거 확인하기
+                  </button>
+                </fieldset>
               )}
               {feedback && <p className={`feedback ${canAdvanceStatement ? "success" : "warning"}`} role="status">{feedback}</p>}
               {canAdvanceStatement && <button className="primary-button" onClick={nextStatement}>{statementIndex === experiment.statements.length - 1 ? "근거 다리 놓기" : "다음 문장"} <span>→</span></button>}
@@ -309,6 +412,7 @@ export default function ExperimentReportApp() {
 
         {phase === "link" && (
           <section className="focus-panel bridge-panel">
+            <BackButton onClick={goBack} label="문장 다시 보기" />
             <div className="section-kicker">근거 다리 놓기 · 실험 {experiment.number}</div>
             <h1>이 해석을 받치는 관찰 사실 두 개는?</h1>
             <article className="target-interpretation"><span>해석</span><h2>{supportedInterpretation.text}</h2></article>
@@ -325,7 +429,7 @@ export default function ExperimentReportApp() {
             {linkFeedback && <p className={`feedback ${linkConfirmed ? "success" : "warning"}`} role="status">{linkFeedback}</p>}
             <div className="button-row">
               <button className="secondary-button" onClick={checkLink} disabled={selectedFacts.length === 0}>연결 살펴보기</button>
-              {linkFeedback && !linkConfirmed && <button className="text-button" onClick={revealReviewedLink}>검수된 연결 보기</button>}
+              {linkFeedback && !linkConfirmed && <button className="text-button" onClick={revealReviewedLink}>도움 연결 보기</button>}
               {linkConfirmed && <button className="primary-button" onClick={() => setPhase("unsupported")}>다음 <span>→</span></button>}
             </div>
           </section>
@@ -333,7 +437,8 @@ export default function ExperimentReportApp() {
 
         {phase === "unsupported" && (
           <section className="focus-panel unsupported-panel">
-            <div className="section-kicker">근거의 범위 살펴보기</div>
+            <BackButton onClick={goBack} label="근거 연결" />
+            <div className="section-kicker">이 기록만으로 알 수 있을까?</div>
             <h1>해석이라고 모두 틀린 것도, 모두 쓸 수 있는 것도 아니에요.</h1>
             <article className="unsupported-card"><span>지금 기록으로는 근거 부족</span><h2>{unsupportedInterpretation.text}</h2><p>{experiment.unsupportedExplanation}</p></article>
             <p className="calm-note">이 문장을 ‘거짓’이라고 외우지 않아요. 지금 본 기록 안에 뒷받침할 사실이 있는지 살피는 거예요.</p>
@@ -343,6 +448,7 @@ export default function ExperimentReportApp() {
 
         {phase === "report" && (
           <section className="focus-panel report-panel">
+            <BackButton onClick={goBack} />
             <div className="section-kicker">리포트 겹쳐 보기</div>
             <h1>본 사실 위에 생각한 뜻을 이어 볼까요?</h1>
             <div className="layer-controls"><button className={observationLayer ? "active" : ""} onClick={() => setObservationLayer((value) => !value)}>◎ 관찰 필름</button><button className={interpretationLayer ? "active" : ""} onClick={() => setInterpretationLayer((value) => !value)}>◌ 해석 필름</button><button className="overlap-button" onClick={() => { setObservationLayer(true); setInterpretationLayer(true); setLayersReviewed(true); }}>두 필름 겹치기</button></div>
@@ -358,6 +464,7 @@ export default function ExperimentReportApp() {
 
         {phase === "precision" && (
           <section className="focus-panel precision-panel">
+            <BackButton onClick={goBack} label="리포트 필름" />
             <div className="section-kicker">마지막 점검</div>
             <h1>실험 결과를 더 정확하게 알 수 있는 문장은?</h1>
             <div className="precision-options"><button onClick={() => selectPrecision(false)}>{experiment.precisionChoice.vague}</button><button onClick={() => selectPrecision(true)}>{experiment.precisionChoice.precise}</button></div>
@@ -368,6 +475,7 @@ export default function ExperimentReportApp() {
 
         {phase === "summary" && (
           <section className="focus-panel completed-panel">
+            <BackButton onClick={goBack} label="정확한 표현" />
             <div className="completion-mark" aria-hidden="true">✓</div><div className="section-kicker">실험 {experiment.number} 리포트 완성</div><h1>{experiment.title}</h1>
             <article className="final-report"><section><span>질문</span><p>{report.question}</p></section><section><span>방법</span><p>{report.method}</p></section><section><span>관찰한 사실</span><ul>{report.observations.map((item) => <li key={item}>{item}</li>)}</ul></section><section><span>사실로부터 해석한 내용</span><p>{report.interpretation}</p></section><section className="precise-result"><span>정확한 결과 표현</span><p>{report.preciseExpression}</p></section></article>
             <button className="primary-button" onClick={goToNextCase}>{caseIndex === experiments.length - 1 ? "학습 마무리 보기" : "다음 실험으로"} <span>→</span></button>
@@ -375,13 +483,7 @@ export default function ExperimentReportApp() {
         )}
 
         {phase === "session" && (
-          <section className="focus-panel session-panel">
-            <span className="eyebrow">세 개의 실험 리포트 완성</span><h1>본 것과 생각한 뜻을<br />잘 나누고 이어 보았어요.</h1>
-            <div className="learning-summary"><article><b>◎</b><span>기록에서 사실을 찾았어요</span></article><article><b>↗</b><span>해석을 사실과 연결했어요</span></article><article><b>42.0g</b><span>정확한 표현을 골랐어요</span></article></div>
-            <div className="report-tabs" aria-label="완성한 리포트 목록">{reports.map((item, index) => <span key={item.experimentId}>리포트 {index + 1} ✓</span>)}</div>
-            <p className="calm-note">보고서는 본 것과 생각한 뜻을 섞지 않고, 서로 어떻게 이어지는지 보여 줘요.</p>
-            <button className="secondary-button" onClick={resetSession}>처음부터 다시 하기</button>
-          </section>
+          <SessionSummary reports={reports} onBack={goBack} onRestart={resetSession} />
         )}
       </div>
 

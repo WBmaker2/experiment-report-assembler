@@ -23,6 +23,7 @@ test("server-renders the finished Korean learning app", async () => {
   assert.match(html, /<html[^>]*lang="ko"/i);
   assert.match(html, /<title>실험 리포트 조립소<\/title>/i);
   assert.match(html, /본 것과 생각한 뜻을/);
+  assert.match(html, /실험 기록에서 눈으로 확인한 사실을 찾아요/);
   assert.match(html, /관찰 사실/);
   assert.match(html, /업데이트 내역/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|Starter Project/i);

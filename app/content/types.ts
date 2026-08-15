@@ -22,7 +22,8 @@ export interface StatementCard {
   id: string;
   text: string;
   role: StatementRole;
-  allowedAnchorIds: readonly string[];
+  requiredAnchorIds: readonly string[];
+  evidenceHint?: string;
   supportStatus?: "supported" | "unsupported";
 }
 

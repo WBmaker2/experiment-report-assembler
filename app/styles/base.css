@@ -36,6 +36,8 @@ body {
   min-height: 100vh;
 }
 
+h1, h2 { word-break: keep-all; }
+
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.48; }
@@ -87,7 +89,9 @@ a { color: inherit; }
   color: var(--navy-800);
   font-size: 14px;
   font-weight: 800;
+  white-space: nowrap;
 }
+.history-narrow { display: none; }
 .history-button:hover, .history-button:focus-visible { border-color: var(--teal-500); background: var(--white); }
 
 .learning-area { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
@@ -104,6 +108,18 @@ a { color: inherit; }
   border-radius: 14px;
   font-weight: 900;
 }
+.back-button {
+  min-height: 44px;
+  margin: 0 0 18px;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy-800);
+  font-size: 14px;
+  font-weight: 850;
+}
+.back-button:hover, .back-button:focus-visible { border-color: var(--teal-700); color: var(--teal-700); }
 .primary-button {
   border: 1px solid var(--navy-950);
   background: var(--navy-950);
@@ -142,7 +158,9 @@ footer p { margin: 0; }
 .history-entry time { color: var(--teal-700); font-weight: 800; }
 .history-entry h3 { margin: 4px 0; }
 .history-entry p { margin: 0; color: var(--navy-650); }
-.teacher-note { padding: 16px; border-radius: 12px; background: var(--amber-100); color: #66410d; font-size: 14px; }
+.teacher-note { padding: 13px 16px; border-radius: 12px; background: var(--mist); color: var(--navy-650); font-size: 14px; }
+.teacher-note strong { font-weight: 850; }
+.teacher-note p { margin: 8px 0 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   button, .report-layer, .film-card { transition: all 180ms ease; }
