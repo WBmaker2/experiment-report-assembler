@@ -128,6 +128,17 @@ a { color: inherit; }
 }
 .primary-button:hover, .primary-button:focus-visible { background: var(--teal-700); border-color: var(--teal-700); transform: translateY(-1px); }
 .primary-button span { margin-left: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gi-pulse {
+    animation: gi-pulse 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes gi-pulse {
+  0%, 100% { box-shadow: 0 8px 20px rgba(11,31,51,.18), 0 0 0 0 rgba(25,167,157,.36); }
+  50% { box-shadow: 0 8px 20px rgba(11,31,51,.18), 0 0 0 8px rgba(25,167,157,0); }
+}
 .secondary-button { border: 2px solid var(--navy-800); background: var(--white); color: var(--navy-950); }
 .secondary-button:hover, .secondary-button:focus-visible { border-color: var(--teal-700); color: var(--teal-700); }
 .text-button { border: 0; background: transparent; color: var(--teal-700); text-decoration: underline; }

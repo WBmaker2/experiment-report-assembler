@@ -332,6 +332,11 @@ export const experiments: readonly ExperimentCase[] = [
 
 export const updateHistory = [
   {
+    date: "2026. 9. 7.",
+    title: "학생 흐름 개선",
+    detail: "단계가 바뀌면 제목으로 바로 이동하고, 모바일에서 다음 활동을 더 쉽게 찾도록 다듬었어요.",
+  },
+  {
     date: "2026. 7. 17.",
     title: "학생 사용성 개선",
     detail: "비교 근거를 빠짐없이 고르게 하고, 쉬운 설명과 이전 단계, 완성 리포트 다시 보기를 더했어요.",
