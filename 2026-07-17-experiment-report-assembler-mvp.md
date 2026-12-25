@@ -15,8 +15,8 @@
 ### 확인 자료
 
 - 기존 웹앱 비교: [`docs/vibehong-webapp-catalog.md`](../../vibehong-webapp-catalog.md), 2026-07-11 수집본
-- 직접 비교 앱 1: `/Users/kimhongnyeon/Dev/codex/sentence-building-factory`
-- 직접 비교 앱 2: `/Users/kimhongnyeon/Dev/codex/digital-plant-diary`
+- 직접 비교 앱 1: `~/Dev/codex/sentence-building-factory`
+- 직접 비교 앱 2: `~/Dev/codex/digital-plant-diary`
 - 인접 계획 비교: `팩트체크 편집국`, `AI 데이터 품질검사소`, `분류 기준 뒤집개`, `한 방울의 귀환`
 - 성취기준 원문: `★(초)2022개정교육과정에따른성취수준(3~4학년군).pdf`
 - PDF 텍스트와 렌더링 화면을 함께 확인했습니다.
@@ -546,7 +546,7 @@ type AppPhase =
 향후 구현 요청이 있을 때만 다음 별도 저장소를 생성합니다.
 
 ```text
-/Users/kimhongnyeon/Dev/codex/experiment-report-assembler/
+~/Dev/codex/experiment-report-assembler/
 ├── src/
 │   ├── app/
 │   │   ├── App.tsx
